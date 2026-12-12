@@ -1,0 +1,22 @@
+# SkyAssist local stack. Grows step by step.
+#   docker compose up -d
+name: skyassist
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    # wal_level=logical lets Debezium stream every committed change (CDC, step 4)
+    command: ["postgres", "-c", "wal_level=logical", "-c", "max_replication_slots=4", "-c", "max_wal_senders=4"]
+    environment:
+      POSTGRES_USER: skyassist
+      POSTGRES_PASSWORD: skyassist
+      POSTGRES_DB: skyassist
+    ports: ["5432:5432"]
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U skyassist -d skyassist"]
+      interval: 5s
+      retries: 20
+
+volumes:
+  pgdata:
