@@ -18,5 +18,18 @@ services:
       interval: 5s
       retries: 20
 
+  mongo:
+    image: mongo:7
+    # A one-node "replica set": MongoDB's change stream (what Debezium reads in step 4) only works in this mode.
+    command: ["mongod", "--replSet", "rs0", "--bind_ip_all"]
+    ports: ["27017:27017"]
+    volumes: [mongodata:/data/db]
+    healthcheck:
+      # First run turns the replica set on; later runs just check it.
+      test: ["CMD", "mongosh", "--quiet", "--eval", "try { rs.status().ok } catch (e) { rs.initiate({ _id: 'rs0', members: [{ _id: 0, host: 'mongo:27017' }] }).ok }"]
+      interval: 5s
+      retries: 30
+
 volumes:
   pgdata:
+  mongodata:

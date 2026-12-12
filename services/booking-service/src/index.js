@@ -81,6 +81,6 @@ async function main() {
 }
 
 main().catch((err) => {
-  logger.fatal({ err: err.message }, 'booking-service failed to start');
+  logger.fatal({ err: err.message || err.code }, 'booking-service failed to start');
   process.exit(1);
 });
