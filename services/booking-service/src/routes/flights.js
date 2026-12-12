@@ -6,6 +6,12 @@ import { toFlight, toSeat } from '../mappers.js';
 
 export const flights = Router();
 
+// Every flight with live seat counts: the ops console's departures board.
+flights.get('/', async (_req, res) => {
+  const { rows } = await pool.query('SELECT * FROM flight_overview ORDER BY scheduled_dep, flight_no');
+  res.json(rows.map(toFlight));
+});
+
 flights.get('/:flightNo', async (req, res) => {
   const { flightNo } = flightParam.parse(req.params);
   const { rows } = await pool.query('SELECT * FROM flight_overview WHERE flight_no = $1', [flightNo]);

@@ -1,0 +1,4 @@
+{ "name": "@skyassist/mfe-seat-rebooking", "version": "1.0.0", "private": true, "main": "src/index.js",
+  "description": "Seat Rebooking micro-frontend (owned by the Inventory team)",
+  "dependencies": { "@skyassist/ui": "*", "@skyassist/core": "*" },
+  "peerDependencies": { "react": "*", "react-native": "*" } }

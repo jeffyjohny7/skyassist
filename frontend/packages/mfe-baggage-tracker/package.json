@@ -1,0 +1,4 @@
+{ "name": "@skyassist/mfe-baggage-tracker", "version": "1.0.0", "private": true, "main": "src/index.js",
+  "description": "Baggage Tracker micro-frontend (owned by the Baggage team)",
+  "dependencies": { "@skyassist/ui": "*", "@skyassist/core": "*" },
+  "peerDependencies": { "react": "*", "react-native": "*" } }

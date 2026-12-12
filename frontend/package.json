@@ -1,0 +1,13 @@
+{
+  "name": "skyassist-frontend",
+  "private": true,
+  "description": "One codebase for web, iOS and Android: an Expo shell composing independently owned micro-frontends.",
+  "workspaces": ["apps/*", "packages/*"],
+  "scripts": {
+    "web": "npm --workspace @skyassist/shell run web",
+    "start": "npm --workspace @skyassist/shell run start",
+    "android": "npm --workspace @skyassist/shell run android",
+    "ios": "npm --workspace @skyassist/shell run ios",
+    "build:web": "npm --workspace @skyassist/shell run build:web"
+  }
+}

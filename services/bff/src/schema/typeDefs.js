@@ -69,6 +69,9 @@ export const typeDefs = /* GraphQL */ `
     "Baggage Tracker MFE"
     myBags: [Bag!]!
     notifications(limit: Int = 20): [Notification!]!
+
+    "Staff only: departures board with live seat counts"
+    flights: FlightList!
   }
 
   type Mutation {

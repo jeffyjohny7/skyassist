@@ -1,0 +1,4 @@
+{ "name": "@skyassist/mfe-ops", "version": "1.0.0", "private": true, "main": "src/index.js",
+  "description": "Ops console micro-frontend (staff only, owned by Airport Ops)",
+  "dependencies": { "@skyassist/ui": "*", "@skyassist/core": "*" },
+  "peerDependencies": { "react": "*", "react-native": "*" } }

@@ -43,6 +43,12 @@ export function buildResolvers({ booking, baggage, cache, redis, logger }) {
         return baggage('GET', '/api/me/bags', { pnr, reqId, route: '/api/me/bags' });
       },
 
+      flights: async (_, __, ctx) => {
+        requireOps(ctx);
+        const r = await cache.getOrLoad('board', () => booking('GET', '/api/flights', { reqId: ctx.reqId, route: '/api/flights' }));
+        return { items: r.value, cache: { source: r.source, latencyMs: r.latencyMs } };
+      },
+
       notifications: (_, { limit }, ctx) => {
         const { pnr, reqId } = asPassenger(ctx);
         const n = Math.min(Math.max(limit ?? 20, 1), 50);

@@ -1,0 +1,16 @@
+{
+  "name": "@skyassist/mfe-flight-status",
+  "version": "1.0.0",
+  "private": true,
+  "main": "src/index.js",
+  "description": "Flight Status micro-frontend (owned by the Disruption team)",
+  "dependencies": {
+    "@skyassist/ui": "*",
+    "@skyassist/core": "*"
+  },
+  "peerDependencies": {
+    "react": "*",
+    "react-native": "*",
+    "react-native-qrcode-svg": "*"
+  }
+}
