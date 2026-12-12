@@ -14,6 +14,8 @@ import { createCache } from './cache.js';
 import { readUser } from './auth.js';
 import { typeDefs } from './schema/typeDefs.js';
 import { buildResolvers } from './schema/resolvers.js';
+import { createLiveHub } from './live/hub.js';
+import { startCdcConsumer } from './live/cdc.js';
 
 // ---- dependencies
 const redis = new Redis(config.redisUrl, { maxRetriesPerRequest: 1, enableOfflineQueue: false });
@@ -68,7 +70,7 @@ app.use(helmet());
 
 app.get('/health', async (_req, res) => {
   const redisOk = await redis.ping().then(() => true).catch(() => false);
-  res.json({ status: 'ok', redis: redisOk });
+  res.json({ status: 'ok', redis: redisOk, live: { kafka: cdc?.state.status ?? 'disabled', ...hub.stats() } });
 });
 app.get('/metrics', async (_req, res) => {
   res.set('Content-Type', register.contentType);
@@ -76,10 +78,49 @@ app.get('/metrics', async (_req, res) => {
 });
 
 const server = http.createServer(app);
-server.listen(config.port, () => logger.info({ port: config.port }, 'bff listening: GraphQL at /graphql'));
 
-const shutdown = (signal) => {
+// ---- Live push (step 4): WebSockets at /live, fed by Debezium events from Kafka
+const hub = createLiveHub({
+  server,
+  logger,
+  allowedOrigins: config.corsOrigin.split(','),
+  authenticate: async (token) => {
+    const user = await readUser(`Bearer ${token}`);
+    if (user && !user.error && !(user.role === 'OPS' || (user.role === 'PASSENGER' && user.pnr))) return { error: 'FORBIDDEN' };
+    return user;
+  },
+  // The server decides what each caller may hear, from the token alone.
+  roomsFor: async (user) => {
+    if (user.role === 'OPS') return ['ops', 'all'];
+    const rooms = ['all', `pnr:${user.pnr}`, `passenger:${user.id}`];
+    try {
+      const mine = await booking('GET', '/api/me/booking', { pnr: user.pnr, route: '/api/me/booking' });
+      if (mine?.flight?.id) rooms.push(`flight:${mine.flight.id}`);
+    } catch (err) {
+      logger.warn({ err: err.message }, 'live: booking lookup failed; flight updates start after the next change');
+    }
+    return rooms;
+  },
+});
+
+const cdc = config.liveEnabled
+  ? startCdcConsumer({
+    brokers: config.kafkaBrokers,
+    topicPrefix: config.cdcTopicPrefix,
+    groupId: `bff-live-${config.instanceId}`,
+    maxEventAgeMs: config.liveMaxEventAgeMs,
+    hub,
+    cache,
+    logger,
+  })
+  : null;
+
+server.listen(config.port, () => logger.info({ port: config.port }, 'bff listening: GraphQL at /graphql, live updates at /live'));
+
+const shutdown = async (signal) => {
   logger.info({ signal }, 'shutting down');
+  hub.close();
+  await cdc?.stop();
   server.close();
   redis.quit().finally(() => process.exit(0));
 };

@@ -35,3 +35,18 @@ export function httpMetrics(req, res, next) {
   res.on('finish', () => end({ method: req.method, route: KNOWN.has(path) ? path : 'other', status: res.statusCode }));
   next();
 }
+
+// ---- Live push (step 4)
+export const liveConnections = new client.Gauge({
+  name: 'live_connections', help: 'Open WebSocket connections (signed in)', registers: [register],
+});
+export const liveMessages = new client.Counter({
+  name: 'live_messages_sent_total', help: 'Messages pushed to apps', labelNames: ['type'], registers: [register],
+});
+export const cdcEvents = new client.Counter({
+  name: 'cdc_events_total', help: 'Change events read from Kafka', labelNames: ['table', 'op'], registers: [register],
+});
+export const cdcEventAge = new client.Histogram({
+  name: 'cdc_event_age_seconds', help: 'Database commit -> BFF processing delay',
+  buckets: [0.05, 0.1, 0.25, 0.5, 1, 2, 5, 10, 30], registers: [register],
+});

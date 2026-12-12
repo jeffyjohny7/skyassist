@@ -1,5 +1,6 @@
 // Database rows use snake_case; the API speaks camelCase. One place does the translation.
 export const toFlight = (r) => r && ({
+  id: String(r.id), // stable id: GraphQL clients cache by it, and live (CDC) events carry it
   flightNo: r.flight_no,
   origin: r.origin,
   destination: r.destination,

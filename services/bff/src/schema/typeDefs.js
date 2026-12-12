@@ -7,6 +7,8 @@ export const typeDefs = /* GraphQL */ `
   enum VoucherType { MEAL HOTEL }
 
   type Flight {
+    "Stable id: client caches key on it, and live events (seats.changed, trip.changed) refer to it"
+    id: ID!
     flightNo: String!
     origin: String!
     destination: String!

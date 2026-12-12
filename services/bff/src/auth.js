@@ -27,7 +27,7 @@ export async function readUser(authorization) {
   if (!m) return null;
   try {
     const { payload } = await jwtVerify(m[1], secret, { issuer: ISSUER, audience: AUDIENCE, algorithms: ['HS256'] });
-    return { id: payload.sub, role: payload.role, pnr: payload.pnr ?? null, name: payload.name ?? null };
+    return { id: payload.sub, role: payload.role, pnr: payload.pnr ?? null, name: payload.name ?? null, exp: payload.exp };
   } catch (err) {
     return { error: err instanceof joseErrors.JWTExpired ? 'TOKEN_EXPIRED' : 'INVALID_TOKEN' };
   }

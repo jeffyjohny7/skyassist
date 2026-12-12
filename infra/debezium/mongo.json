@@ -1,0 +1,14 @@
+{
+  "connector.class": "io.debezium.connector.mongodb.MongoDbConnector",
+  "mongodb.connection.string": "mongodb://mongo:27017/?replicaSet=rs0",
+  "topic.prefix": "skyassist",
+  "database.include.list": "skyassist",
+  "collection.include.list": "skyassist.bag_scans,skyassist.notifications",
+  "capture.mode": "change_streams_update_full",
+  "snapshot.mode": "initial",
+  "tombstones.on.delete": "false",
+  "key.converter": "org.apache.kafka.connect.json.JsonConverter",
+  "key.converter.schemas.enable": "false",
+  "value.converter": "org.apache.kafka.connect.json.JsonConverter",
+  "value.converter.schemas.enable": "false"
+}

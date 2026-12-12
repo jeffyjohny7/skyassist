@@ -1,0 +1,21 @@
+{
+  "connector.class": "io.debezium.connector.postgresql.PostgresConnector",
+  "plugin.name": "pgoutput",
+  "database.hostname": "postgres",
+  "database.port": "5432",
+  "database.user": "skyassist",
+  "database.password": "skyassist",
+  "database.dbname": "skyassist",
+  "topic.prefix": "skyassist",
+  "table.include.list": "public.flights,public.seats,public.bookings,public.vouchers",
+  "slot.name": "skyassist_slot",
+  "publication.name": "skyassist_pub",
+  "publication.autocreate.mode": "filtered",
+  "snapshot.mode": "initial",
+  "decimal.handling.mode": "string",
+  "tombstones.on.delete": "false",
+  "key.converter": "org.apache.kafka.connect.json.JsonConverter",
+  "key.converter.schemas.enable": "false",
+  "value.converter": "org.apache.kafka.connect.json.JsonConverter",
+  "value.converter.schemas.enable": "false"
+}

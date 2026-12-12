@@ -1,3 +1,5 @@
+import os from 'node:os';
+
 export const config = {
   port: Number(process.env.PORT ?? 4000),
   bookingUrl: process.env.BOOKING_URL ?? 'http://localhost:4101',
@@ -8,6 +10,12 @@ export const config = {
   opsPassword: process.env.OPS_PASSWORD ?? 'ops-demo-password',
   corsOrigin: process.env.CORS_ORIGIN ?? '*',
   cacheTtlSeconds: Number(process.env.CACHE_TTL_SECONDS ?? 30),
+  // Live push (step 4): Kafka topics written by Debezium, fanned out over WebSockets at /live
+  liveEnabled: process.env.LIVE_ENABLED !== 'false',
+  kafkaBrokers: (process.env.KAFKA_BROKERS ?? 'localhost:9094').split(','),
+  cdcTopicPrefix: process.env.CDC_TOPIC_PREFIX ?? 'skyassist',
+  instanceId: process.env.INSTANCE_ID ?? os.hostname(),
+  liveMaxEventAgeMs: Number(process.env.LIVE_MAX_EVENT_AGE_MS ?? 60_000),
   production: process.env.NODE_ENV === 'production',
   logLevel: process.env.LOG_LEVEL ?? 'info',
 };

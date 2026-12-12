@@ -64,8 +64,21 @@ async function releaseExpiredHolds() {
   }
 }
 
+// Postgres may still be starting (e.g. right after `docker compose up`): retry instead of crashing.
+async function migrateWithRetry(attempts = 15) {
+  for (let i = 1; ; i += 1) {
+    try {
+      return await migrate(pool, logger);
+    } catch (err) {
+      if (i >= attempts || !['ECONNREFUSED', '57P03', 'ENOTFOUND'].includes(err.cause?.code ?? err.code)) throw err;
+      logger.warn({ attempt: i }, 'postgres not ready yet, retrying in 2 s');
+      await new Promise((r) => setTimeout(r, 2000));
+    }
+  }
+}
+
 async function main() {
-  await migrate(pool, logger);
+  await migrateWithRetry();
   const server = app.listen(config.port, () => logger.info({ port: config.port }, 'booking-service listening'));
   const timer = setInterval(releaseExpiredHolds, 30_000);
 
