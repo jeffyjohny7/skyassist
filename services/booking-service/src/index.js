@@ -13,6 +13,7 @@ import { passengers } from './routes/passengers.js';
 import { flights } from './routes/flights.js';
 import { rebooking } from './routes/rebooking.js';
 import { vouchers } from './routes/vouchers.js';
+import { bookings } from './routes/bookings.js';
 
 const app = express();
 app.disable('x-powered-by');
@@ -43,9 +44,10 @@ app.get('/metrics', async (_req, res) => {
 const api = express.Router();
 api.use(requireServiceToken);
 api.use(passengers);           // POST /api/auth/verify, GET /api/me/booking
-api.use('/flights', flights);  // GET /api/flights/:no, /alternatives, /seats, PATCH /api/flights/:no
+api.use('/flights', flights);  // GET /api/flights, /:no, /:no/alternatives, /:no/seats, /:no/passengers, PATCH /:no
 api.use(rebooking);            // POST /api/me/holds, POST /api/me/rebook
 api.use(vouchers);             // POST /api/vouchers/issue, GET /api/me/vouchers, POST /api/vouchers/redeem
+api.use(bookings);             // GET /api/bookings/:id (agents)
 app.use('/api', api);
 
 app.use((_req, res) => res.status(404).json({ error: 'NOT_FOUND' }));

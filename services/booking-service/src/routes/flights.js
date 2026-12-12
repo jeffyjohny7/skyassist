@@ -36,6 +36,22 @@ flights.get('/:flightNo/alternatives', async (req, res) => {
   res.json(rows.map(toFlight));
 });
 
+// Who is booked on this flight right now (agents use it to look after everyone on a disrupted flight).
+// Internal only: the service token guards all of /api; the BFF exposes no GraphQL field for it.
+flights.get('/:flightNo/passengers', async (req, res) => {
+  const { flightNo } = flightParam.parse(req.params);
+  const { rows } = await pool.query(
+    `SELECT p.pnr, p.first_name, b.id AS booking_id, b.seat_no
+       FROM bookings b
+       JOIN passengers p ON p.id = b.passenger_id
+       JOIN flights f ON f.id = b.flight_id
+      WHERE f.flight_no = $1 AND b.status = 'ACTIVE'
+      ORDER BY p.pnr`,
+    [flightNo],
+  );
+  res.json(rows.map((r) => ({ pnr: r.pnr, firstName: r.first_name, bookingId: r.booking_id, seatNo: r.seat_no })));
+});
+
 // The seat map. An expired hold is shown as AVAILABLE.
 flights.get('/:flightNo/seats', async (req, res) => {
   const { flightNo } = flightParam.parse(req.params);

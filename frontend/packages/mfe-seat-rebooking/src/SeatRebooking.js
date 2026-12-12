@@ -71,6 +71,11 @@ export default function SeatRebooking() {
     }
   });
 
+  useLiveEvent('resync', () => {
+    alts.refetch({ silent: true });
+    if (flightNo) seats.refetch({ silent: true });
+  });
+
   const pickFlight = (o) => {
     if (o.soldOut || o.flightNo === flightNo) return;
     setFlightNo(o.flightNo);

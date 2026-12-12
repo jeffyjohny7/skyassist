@@ -8,8 +8,8 @@
     "node": ">=20"
   },
   "scripts": {
-    "dev": "node --watch src/index.js",
-    "start": "node src/index.js",
+    "dev": "node --disable-warning=TimeoutNegativeWarning --watch src/index.js",
+    "start": "node --disable-warning=TimeoutNegativeWarning src/index.js",
     "test": "node --test \"test/**/*.test.js\"",
     "lint": "eslint ."
   },

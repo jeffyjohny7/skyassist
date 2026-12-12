@@ -5,14 +5,15 @@
   "description": "Flight delay rebooking & baggage tracker: Expo app, GraphQL BFF, Postgres + MongoDB services, Kafka + Debezium live push.",
   "type": "module",
   "scripts": {
-    "setup": "npm install && npm --prefix services/booking-service install && npm --prefix services/baggage-service install && npm --prefix services/bff install",
+    "setup": "npm install && npm --prefix services/booking-service install && npm --prefix services/baggage-service install && npm --prefix services/bff install && npm --prefix services/agent-service install",
     "setup:web": "npm --prefix frontend install",
     "infra": "docker compose up -d",
     "seed": "npm --prefix services/booking-service run seed && npm --prefix services/baggage-service run seed",
-    "dev": "concurrently --names booking,baggage,bff --prefix-colors blue,magenta,green \"npm --prefix services/booking-service run dev\" \"npm --prefix services/baggage-service run dev\" \"npm --prefix services/bff run dev\"",
+    "dev": "concurrently --names booking,baggage,bff,agents --prefix-colors blue,magenta,green,yellow \"npm --prefix services/booking-service run dev\" \"npm --prefix services/baggage-service run dev\" \"npm --prefix services/bff run dev\" \"npm --prefix services/agent-service run dev\"",
     "web": "npm --prefix frontend run web",
-    "test": "npm --prefix services/booking-service test && npm --prefix services/baggage-service test && npm --prefix services/bff test",
-    "lint": "npm --prefix services/booking-service run lint && npm --prefix services/baggage-service run lint && npm --prefix services/bff run lint"
+    "test": "npm --prefix services/booking-service test && npm --prefix services/baggage-service test && npm --prefix services/bff test && npm --prefix services/agent-service test",
+    "lint": "npm --prefix services/booking-service run lint && npm --prefix services/baggage-service run lint && npm --prefix services/bff run lint && npm --prefix services/agent-service run lint",
+    "simulate": "npm --prefix services/agent-service run simulate"
   },
   "devDependencies": {
     "concurrently": "^10.1.0"

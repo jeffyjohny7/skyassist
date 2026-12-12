@@ -18,6 +18,7 @@ const REDEEM = `mutation Redeem($code: String!) { redeemVoucher(code: $code) { c
 const ACTIONS = [
   { label: 'Delay 30 min', vars: { status: 'DELAYED', delay: 30 } },
   { label: 'Delay 2 h 30', vars: { status: 'DELAYED', delay: 150 } },
+  { label: 'Delay 4 h 30', vars: { status: 'DELAYED', delay: 270 } }, // hotel tier
   { label: 'Boarding', vars: { status: 'BOARDING' } },
   { label: 'On time', vars: { status: 'ON_TIME', delay: 0 } },
   { label: 'Cancel', vars: { status: 'CANCELLED' } },
@@ -33,10 +34,12 @@ export default function OpsConsole() {
   // Every message this staff socket receives goes into the feed: proof the CDC pipeline is flowing.
   const refreshBoard = useDebounced(() => board.refetch({ silent: true }), 700);
   useLiveEvent('*', (data, msg) => {
-    if (msg.type === 'ready' || msg.type === 'pong') return;
+    if (msg.type === 'ready' || msg.type === 'pong' || msg.type === 'resync') return;
     setFeed((xs) => [{ id: `${msg.at}-${Math.random()}`, at: msg.at, type: msg.type, text: describe(msg.type, data) }, ...xs].slice(0, 12));
     if (msg.type === 'flight.updated' || msg.type === 'seats.changed') refreshBoard();
   });
+
+  useLiveEvent('resync', () => board.refetch({ silent: true }));
 
   if (board.loading && !board.data) return <Loading label="Loading departures" />;
   if (board.error && !board.data) return <Screen><ErrorNote message={board.error.message} onRetry={board.refetch} /></Screen>;

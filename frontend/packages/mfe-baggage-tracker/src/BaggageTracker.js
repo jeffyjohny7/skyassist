@@ -19,6 +19,7 @@ export default function BaggageTracker() {
 
   useLiveEvent('bag.scanned', (scan) => { setFresh(scan.tag); refetch({ silent: true }); });
   useLiveEvent('notification', () => refetch({ silent: true }));
+  useLiveEvent('resync', () => refetch({ silent: true }));
 
   // Opening the screen marks what you can see as read (after a moment, so the "new" dots are noticed).
   const unread = data?.notifications.filter((n) => !n.read).map((n) => n.id) ?? [];

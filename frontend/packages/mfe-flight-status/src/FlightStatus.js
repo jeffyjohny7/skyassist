@@ -42,6 +42,7 @@ export default function FlightStatus() {
     setChanged(f.changed ?? []);
   });
   useLiveEvent('trip.changed', () => refetch({ silent: true }));
+  useLiveEvent('resync', () => refetch({ silent: true })); // back from background / reconnected
   useLiveEvent('notification', (n) => { if (n.kind === 'VOUCHER' || n.kind === 'REBOOKING') refetch({ silent: true }); });
 
   useEffect(() => {
