@@ -1,0 +1,87 @@
+import http from 'node:http';
+import { randomUUID } from 'node:crypto';
+import express from 'express';
+import helmet from 'helmet';
+import { pinoHttp } from 'pino-http';
+import { Redis } from 'ioredis';
+import { createYoga, createSchema } from 'graphql-yoga';
+import { getOperationAST } from 'graphql';
+import { config } from './config.js';
+import { logger } from './logger.js';
+import { register, httpMetrics, graphqlOps, graphqlDuration, cacheLookups } from './metrics.js';
+import { createServiceClient } from './clients.js';
+import { createCache } from './cache.js';
+import { readUser } from './auth.js';
+import { typeDefs } from './schema/typeDefs.js';
+import { buildResolvers } from './schema/resolvers.js';
+
+// ---- dependencies
+const redis = new Redis(config.redisUrl, { maxRetriesPerRequest: 1, enableOfflineQueue: false });
+redis.on('error', (err) => logger.debug({ err: err.message }, 'redis error'));
+const cache = createCache(redis, { ttlSeconds: config.cacheTtlSeconds, onLookup: (result) => cacheLookups.inc({ result }), logger });
+const booking = createServiceClient('booking-service', config.bookingUrl, logger);
+const baggage = createServiceClient('baggage-service', config.baggageUrl, logger);
+
+// ---- metrics for every GraphQL operation (name, outcome, duration)
+const metricsPlugin = {
+  onExecute({ args }) {
+    const op = getOperationAST(args.document, args.operationName);
+    const operation = op?.name?.value ?? op?.operation ?? 'anonymous';
+    const end = graphqlDuration.startTimer({ operation });
+    return {
+      onExecuteDone({ result }) {
+        end();
+        graphqlOps.inc({ operation, outcome: result?.errors?.length ? 'error' : 'success' });
+      },
+    };
+  },
+};
+
+const yoga = createYoga({
+  schema: createSchema({ typeDefs, resolvers: buildResolvers({ booking, baggage, cache, redis, logger }) }),
+  graphqlEndpoint: '/graphql',
+  graphiql: !config.production,          // the in-browser explorer only outside production
+  landingPage: false,
+  cors: { origin: config.corsOrigin === '*' ? '*' : config.corsOrigin.split(','), methods: ['GET', 'POST', 'OPTIONS'] },
+  plugins: [metricsPlugin],
+  logging: false,
+  // Built per request: who is calling (from the token), request id, client IP.
+  context: async ({ req }) => ({
+    user: await readUser(req.headers.authorization),
+    reqId: req.id,
+    ip: req.ip,
+  }),
+});
+
+// ---- HTTP server
+const app = express();
+app.disable('x-powered-by');
+app.set('trust proxy', 1); // behind the Codespaces / cloud proxy: read the real client IP
+app.use(pinoHttp({
+  logger,
+  genReqId: (req) => req.headers['x-request-id'] || randomUUID(),
+  autoLogging: { ignore: (req) => req.url === '/health' || req.url === '/metrics' },
+}));
+app.use(httpMetrics);
+app.use('/graphql', yoga);
+app.use(helmet());
+
+app.get('/health', async (_req, res) => {
+  const redisOk = await redis.ping().then(() => true).catch(() => false);
+  res.json({ status: 'ok', redis: redisOk });
+});
+app.get('/metrics', async (_req, res) => {
+  res.set('Content-Type', register.contentType);
+  res.end(await register.metrics());
+});
+
+const server = http.createServer(app);
+server.listen(config.port, () => logger.info({ port: config.port }, 'bff listening: GraphQL at /graphql'));
+
+const shutdown = (signal) => {
+  logger.info({ signal }, 'shutting down');
+  server.close();
+  redis.quit().finally(() => process.exit(0));
+};
+process.on('SIGTERM', shutdown);
+process.on('SIGINT', shutdown);
