@@ -1,0 +1,16 @@
+# Gitleaks: default rules, plus allowances for third-party code and our clearly-fake local dev values.
+title = "SkyAssist"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Vendored dependencies, lockfiles, and documented local-dev placeholders"
+paths = [
+  '''(^|/)node_modules/''',
+  '''package-lock\.json$''',
+]
+regexes = [
+  '''dev-[a-z0-9-]+-change-me(-to-32-chars-min)?''',
+  '''ops-demo-password''',
+]

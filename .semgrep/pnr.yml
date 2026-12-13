@@ -1,0 +1,44 @@
+# Custom rules for the brief's "automated code/security scans to protect passenger PNR details".
+# Run locally: semgrep scan --config .semgrep --error     Rule tests: semgrep --test .semgrep
+rules:
+  - id: pnr-in-url
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: >-
+      PNR placed in a URL. URLs are written to proxy logs, analytics and browser history.
+      Send it in the x-pnr header (service to service) or take it from the signed-in user's token.
+    pattern-either:
+      - pattern-regex: '[?&](?i:pnr|booking_?ref)='
+      - patterns:
+          - pattern-either:
+              - pattern: fetch(`...${$P}...`, ...)
+              - pattern: fetch("..." + $P + "...", ...)
+              - pattern: fetch("..." + $P, ...)
+          - metavariable-regex:
+              metavariable: $P
+              regex: '(?i)^(.*\.)?pnr$'
+
+  - id: pnr-in-console-log
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: >-
+      PNR written with console.*, which bypasses log redaction. Use the service logger: it masks
+      the pnr field (K7****).
+    pattern-either:
+      - patterns:
+          - pattern-either:
+              - pattern: console.$M(..., $P, ...)
+              - pattern: console.$M(..., `...${$P}...`, ...)
+          - metavariable-regex:
+              metavariable: $P
+              regex: '(?i)^(.*\.)?pnr$'
+      - pattern: 'console.$M(..., {..., pnr: $V, ...}, ...)'
+    paths:
+      exclude: ["**/scripts/**"]
+
+  - id: token-in-url
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: >-
+      Credential in a URL. Tokens go in the Authorization header (HTTP) or the first WebSocket message, never in a query string.
+    pattern-regex: '[?&](?i:token|access_token|jwt|api_key|apikey)='

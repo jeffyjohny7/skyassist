@@ -1,0 +1,130 @@
+# Automated code review + security scanning on every push and pull request.
+# Each job is a separate check on the PR; security findings land in the repo's Security -> Code scanning tab.
+name: CI - quality and security
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # 1) Lint (incl. eslint-plugin-security), unit tests and dependency audit, per service
+  services:
+    name: Lint + test (${{ matrix.service }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        service: [booking-service, baggage-service, bff, agent-service]
+    defaults:
+      run:
+        working-directory: services/${{ matrix.service }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: services/${{ matrix.service }}/package-lock.json
+      - run: npm ci
+      - name: ESLint (quality + security rules)
+        run: npm run lint
+      - name: Unit tests
+        run: npm test
+      - name: npm audit (fail on high / critical)
+        run: npm audit --omit=dev --audit-level=high
+
+  # 2) Prove the single codebase builds for web, Android and iOS
+  app:
+    name: App bundles (web + Android + iOS)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm audit --omit=dev --audit-level=high
+      - name: Web bundle
+        run: npx expo export --platform web --output-dir dist-web
+        working-directory: frontend/apps/shell
+      - name: Android bundle
+        run: npx expo export --platform android --output-dir dist-android
+        working-directory: frontend/apps/shell
+      - name: iOS bundle
+        run: npx expo export --platform ios --output-dir dist-ios
+        working-directory: frontend/apps/shell
+
+  # 3) SAST: our own PNR rules are a hard gate; the community rule packs report to Code scanning
+  semgrep:
+    name: Semgrep (PNR rules + OWASP)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+    container:
+      image: semgrep/semgrep
+    steps:
+      - uses: actions/checkout@v5
+      - name: PNR protection rules (tests, then a blocking scan)
+        run: |
+          semgrep --test --metrics=off --config .semgrep/pnr.yml .semgrep/pnr.js
+          semgrep scan --metrics=off --config .semgrep/pnr.yml --error .
+      - name: OWASP Top 10 + secrets + Dockerfile rules (report)
+        run: semgrep scan --config p/default --config p/owasp-top-ten --config p/secrets --config p/dockerfile --sarif --output semgrep.sarif .
+      - uses: github/codeql-action/upload-sarif@v4
+        if: always()
+        continue-on-error: true   # private repos without Advanced Security can't receive uploads
+        with:
+          sarif_file: semgrep.sarif
+          category: semgrep
+
+  # 4) Secret scanning across the whole history: blocks committed keys and passwords
+  gitleaks:
+    name: Gitleaks secret scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  # 5) Dependency CVEs, leaked secrets and Dockerfile misconfigurations
+  trivy:
+    name: Trivy filesystem scan
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: aquasecurity/trivy-action@v0.36.0   # pinned: this action's tags were hijacked in March 2026
+        with:
+          scan-type: fs
+          scan-ref: .
+          scanners: vuln,secret,misconfig
+          severity: HIGH,CRITICAL
+          skip-dirs: node_modules
+          format: sarif
+          output: trivy.sarif
+      - uses: github/codeql-action/upload-sarif@v4
+        if: always()
+        continue-on-error: true   # private repos without Advanced Security can't receive uploads
+        with:
+          sarif_file: trivy.sarif
+          category: trivy

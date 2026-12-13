@@ -1,0 +1,10 @@
+# Every change needs review from the owning team. (Team ownership shown in comments; one maintainer for the hackathon.)
+*                                       @jeffyjohny7
+/frontend/packages/mfe-flight-status/   @jeffyjohny7   # Disruption team
+/frontend/packages/mfe-seat-rebooking/  @jeffyjohny7   # Inventory team
+/frontend/packages/mfe-baggage-tracker/ @jeffyjohny7   # Baggage team
+/frontend/packages/mfe-ops/             @jeffyjohny7   # Airport Ops team
+/services/agent-service/                @jeffyjohny7   # Disruption team
+/.semgrep/                              @jeffyjohny7   # Platform + security
+/.github/                               @jeffyjohny7   # Platform + security
+/infra/                                 @jeffyjohny7   # Platform + security
