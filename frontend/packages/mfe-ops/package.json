@@ -5,12 +5,12 @@
   "main": "src/index.js",
   "description": "Ops console micro-frontend (staff only, owned by Airport Ops)",
   "dependencies": {
-    "@skyassist/ui": "*",
-    "@skyassist/core": "*"
+    "@skyassist/core": "*",
+    "@skyassist/ui": "*"
   },
   "peerDependencies": {
-    "react": "*",
-    "react-native": "*",
-    "@expo/vector-icons": "*"
+    "@expo/vector-icons": "*",
+    "react": "^19.3.1",
+    "react-native": "^0.89.0"
   }
 }

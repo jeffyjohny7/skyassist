@@ -1,3 +1,14 @@
-{ "name": "@skyassist/ui", "version": "1.0.0", "private": true, "main": "src/index.js",
+{
+  "name": "@skyassist/ui",
+  "version": "1.0.0",
+  "private": true,
+  "main": "src/index.js",
   "description": "Design system: tokens (colours, Inter type scale, radii) and shared components incl. the cabin seat map",
-  "peerDependencies": { "react": "*", "react-native": "*", "react-native-svg": "*", "expo-linear-gradient": "*", "@expo/vector-icons": "*" } }
+  "peerDependencies": {
+    "@expo/vector-icons": "*",
+    "expo-linear-gradient": "*",
+    "react": "^19.3.1",
+    "react-native": "^0.89.0",
+    "react-native-svg": "^15.16.2"
+  }
+}
