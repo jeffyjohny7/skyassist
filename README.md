@@ -7,7 +7,6 @@ automatically, lets them rebook on a live seat map, and moves their checked bags
 one console for the departures board, bag scans and voucher redemption, plus a red banner when the rebooking
 API slows down.
 
-Slides: see the SkyAssist deck. Demo script: [docs/DEMO.md](docs/DEMO.md).
 
 ## The three workflows
 
@@ -81,6 +80,14 @@ In the Ports tab, set **4000** (BFF) to **Public**, then open **8081**.
 | Meera Pillai, SA 101 | PNR `P4D8WN`, last name `Pillai` |
 | Arjun Das, SA 211 | PNR `T2R6BK`, last name `Das` |
 | Airport staff | "Airport staff? Sign in here", then the `OPS_PASSWORD` from `.env` |
+
+### Try the main flow
+
+1. Sign in as staff in one window and as Asha in another (or on a phone).
+2. Staff: **Delay 2 h 30** on SA 101. Asha's screen updates and a meal voucher appears.
+3. Asha: **See other flights** → SA 103 → pick a seat → hold → confirm. Her bag moves to SA 103.
+4. Staff: scan bag `SA101-0001` and redeem Asha's voucher code. A second redeem is refused.
+5. Staff: **Delay 4 h 30** on a flight to see the hotel voucher.
 
 ### Handy commands
 
