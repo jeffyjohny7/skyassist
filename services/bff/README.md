@@ -51,3 +51,10 @@ Close codes: `4401` sign-in problem, `1009` message too big, `1001` server resta
 
 **Metrics:** `live_connections`, `live_messages_sent_total{type}`, `cdc_events_total{table,op}`,
 `cdc_event_age_seconds` (database commit → BFF, the "how instant is instant" number).
+
+## Alerts to staff (step 7): `/internal/alerts`
+
+Prometheus evaluates `infra/prometheus/alerts.yml` → Alertmanager → `POST /internal/alerts` (bearer `ALERT_WEBHOOK_TOKEN`)
+→ the BFF stores active alerts in Redis (`ops:alerts:active`) and publishes on `ops:alerts` → every BFF copy pushes
+`ops.alert` to its staff sockets → red banner in the Departures console. Staff query `opsAlerts` on load.
+If Redis is down, the receiving copy still pushes to its own staff.

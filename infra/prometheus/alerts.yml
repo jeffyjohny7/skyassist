@@ -1,0 +1,56 @@
+groups:
+  - name: skyassist
+    rules:
+      # The brief: "alert ops staff if the rebooking APIs slow down"
+      - alert: RebookingApiSlow
+        expr: |
+          histogram_quantile(0.95,
+            sum by (le) (rate(http_request_duration_seconds_bucket{job="booking",
+              route=~"/api/me/holds|/api/me/rebook|/api/flights/:flightNo/alternatives|/api/flights/:flightNo/seats"}[1m]))
+          ) > 0.5
+        for: 30s
+        labels: { severity: critical }
+        annotations:
+          summary: "Rebooking API is slow"
+          description: "p95 is {{ $value | printf \"%.2f\" }} s (limit 0.5 s). Passengers trying to rebook are waiting."
+
+      - alert: ServiceDown
+        expr: up{job=~"bff|booking|baggage|agents"} == 0
+        for: 20s
+        labels: { severity: critical }
+        annotations:
+          summary: "{{ $labels.job }} is down"
+          description: "Prometheus can't reach {{ $labels.job }} ({{ $labels.instance }})."
+
+      - alert: HighErrorRate
+        expr: |
+          sum by (job) (rate(http_request_duration_seconds_count{status=~"5.."}[1m]))
+            / sum by (job) (rate(http_request_duration_seconds_count[1m])) > 0.1
+        for: 30s
+        labels: { severity: warning }
+        annotations:
+          summary: "{{ $labels.job }}: more than 10% of requests failing"
+          description: "5xx ratio is {{ $value | humanizePercentage }}."
+
+      - alert: LiveUpdatesLagging
+        expr: histogram_quantile(0.95, sum by (le) (rate(cdc_event_age_seconds_bucket[5m]))) > 2
+        for: 1m
+        labels: { severity: warning }
+        annotations:
+          summary: "Live updates are lagging"
+          description: "Database commit to BFF takes {{ $value | printf \"%.1f\" }} s at p95 (target under 2 s)."
+
+      - alert: CircuitBreakerOpen
+        expr: max by (service) (circuit_breaker_open) > 0
+        for: 10s
+        labels: { severity: critical }
+        annotations:
+          summary: "BFF stopped calling {{ $labels.service }}"
+          description: "Too many failures in a row: the circuit breaker is open and callers get fast errors."
+
+      - alert: AgentDeadLetters
+        expr: increase(agent_events_total{result="dead_letter"}[10m]) > 0
+        labels: { severity: warning }
+        annotations:
+          summary: "Agents failed to handle an event"
+          description: "Check the skyassist.agents.dlq topic: a passenger may be missing a voucher or alert."

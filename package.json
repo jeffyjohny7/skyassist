@@ -13,7 +13,10 @@
     "web": "npm --prefix frontend run web",
     "test": "npm --prefix services/booking-service test && npm --prefix services/baggage-service test && npm --prefix services/bff test && npm --prefix services/agent-service test",
     "lint": "npm --prefix services/booking-service run lint && npm --prefix services/baggage-service run lint && npm --prefix services/bff run lint && npm --prefix services/agent-service run lint",
-    "simulate": "npm --prefix services/agent-service run simulate"
+    "simulate": "npm --prefix services/agent-service run simulate",
+    "chaos": "node scripts/chaos.mjs",
+    "load": "node scripts/load.mjs",
+    "predev": "pkill -f '[s]rc/index.js' || true"
   },
   "devDependencies": {
     "concurrently": "^10.1.0"

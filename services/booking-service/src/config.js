@@ -6,6 +6,7 @@ export const config = {
   voucherSecret: process.env.VOUCHER_SECRET ?? 'dev-voucher-secret-change-me',
   holdMinutes: Number(process.env.SEAT_HOLD_MINUTES ?? 3),
   logLevel: process.env.LOG_LEVEL ?? 'info',
+  production: process.env.NODE_ENV === 'production',
 };
 
 if (process.env.NODE_ENV === 'production' && (config.serviceToken.startsWith('dev-') || config.voucherSecret.startsWith('dev-'))) {

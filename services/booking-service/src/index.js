@@ -14,6 +14,7 @@ import { flights } from './routes/flights.js';
 import { rebooking } from './routes/rebooking.js';
 import { vouchers } from './routes/vouchers.js';
 import { bookings } from './routes/bookings.js';
+import { chaos, chaosDelay } from './chaos.js';
 
 const app = express();
 app.disable('x-powered-by');
@@ -43,6 +44,8 @@ app.get('/metrics', async (_req, res) => {
 // Everything under /api is private: callers must present the service token.
 const api = express.Router();
 api.use(requireServiceToken);
+api.use(chaosDelay);             // demo-only slowdown of rebooking routes (off unless switched on)
+api.use(chaos);                  // GET/PUT /api/chaos (refused in production)
 api.use(passengers);           // POST /api/auth/verify, GET /api/me/booking
 api.use('/flights', flights);  // GET /api/flights, /:no, /:no/alternatives, /:no/seats, /:no/passengers, PATCH /:no
 api.use(rebooking);            // POST /api/me/holds, POST /api/me/rebook

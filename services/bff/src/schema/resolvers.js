@@ -11,7 +11,7 @@ const OPS_TTL = 8 * 60 * 60;   // one shift
  * (ctx.user.pnr), never from query arguments. So nobody can read another passenger's trip
  * by changing an id in a request.
  */
-export function buildResolvers({ booking, baggage, cache, redis, logger }) {
+export function buildResolvers({ booking, baggage, cache, redis, logger, activeAlerts = async () => [] }) {
   const asPassenger = (ctx) => ({ pnr: requirePassenger(ctx), reqId: ctx.reqId });
 
   return {
@@ -41,6 +41,11 @@ export function buildResolvers({ booking, baggage, cache, redis, logger }) {
       myBags: (_, __, ctx) => {
         const { pnr, reqId } = asPassenger(ctx);
         return baggage('GET', '/api/me/bags', { pnr, reqId, route: '/api/me/bags' });
+      },
+
+      opsAlerts: (_, __, ctx) => {
+        requireOps(ctx);
+        return activeAlerts();
       },
 
       flights: async (_, __, ctx) => {

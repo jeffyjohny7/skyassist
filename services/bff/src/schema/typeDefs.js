@@ -6,6 +6,15 @@ export const typeDefs = /* GraphQL */ `
   enum BagStage { CHECK_IN SECURITY LOADED ARRIVED }
   enum VoucherType { MEAL HOTEL }
 
+  type OpsAlert {
+    key: ID!
+    alertname: String!
+    severity: String!
+    summary: String!
+    description: String
+    startsAt: String
+  }
+
   type Flight {
     "Stable id: client caches key on it, and live events (seats.changed, trip.changed) refer to it"
     id: ID!
@@ -72,6 +81,9 @@ export const typeDefs = /* GraphQL */ `
 
     "Staff only: departures board with live seat counts"
     flights: FlightList!
+
+    "Staff only: alerts firing right now (Prometheus -> Alertmanager)"
+    opsAlerts: [OpsAlert!]!
   }
 
   type Mutation {

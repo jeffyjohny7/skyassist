@@ -7,6 +7,8 @@ export const config = {
   redisUrl: process.env.REDIS_URL ?? 'redis://localhost:6379',
   serviceToken: process.env.SERVICE_TOKEN ?? 'dev-service-token-change-me',
   jwtSecret: process.env.JWT_SECRET ?? 'dev-jwt-secret-change-me-to-32-chars-min',
+  // Shared with Alertmanager (infra/alertmanager/alertmanager.yml) so only it can post alerts
+  alertWebhookToken: process.env.ALERT_WEBHOOK_TOKEN ?? 'dev-alert-token-change-me',
   opsPassword: process.env.OPS_PASSWORD ?? 'ops-demo-password',
   corsOrigin: process.env.CORS_ORIGIN ?? '*',
   cacheTtlSeconds: Number(process.env.CACHE_TTL_SECONDS ?? 30),
@@ -20,6 +22,6 @@ export const config = {
   logLevel: process.env.LOG_LEVEL ?? 'info',
 };
 
-if (config.production && [config.serviceToken, config.jwtSecret, config.opsPassword].some((s) => s.includes('dev-') || s.includes('demo'))) {
+if (config.production && [config.serviceToken, config.jwtSecret, config.opsPassword, config.alertWebhookToken].some((s) => s.includes('dev-') || s.includes('demo'))) {
   throw new Error('Refusing to start in production with development secrets');
 }

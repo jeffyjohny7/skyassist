@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Linking, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { gql, useDebounced, useLiveEvent, useQuery } from '@skyassist/core';
 import {
   Button, Card, Chip, ErrorNote, Field, FlightStatusChip, Loading, Screen, SectionHeader, Txt,
@@ -9,6 +10,16 @@ import {
 const BOARD = `query Board {
   flights { cache { source latencyMs } items { id flightNo origin destination scheduledDep estimatedDep delayMinutes status gate seatsOpen } }
 }`;
+const ALERTS = `query Alerts { opsAlerts { key alertname severity summary description startsAt } }`;
+
+/** Grafana sits next to the app: same Codespace, port 3000 (or same host, port 3000 locally). */
+function grafanaUrl() {
+  if (Platform.OS !== 'web' || typeof window === 'undefined') return null;
+  const { protocol, hostname } = window.location;
+  const codespace = /^(.+)-\d+\.app\.github\.dev$/.exec(hostname);
+  return codespace ? `https://${codespace[1]}-3000.app.github.dev/d/skyassist-ops` : `${protocol}//${hostname}:3000/d/skyassist-ops`;
+}
+
 const UPDATE = `mutation Update($f: String!, $status: FlightStatus, $delay: Int, $gate: String) {
   updateFlight(flightNo: $f, status: $status, delayMinutes: $delay, gate: $gate) { flightNo status delayMinutes gate }
 }`;
@@ -29,7 +40,17 @@ export default function OpsConsole() {
   const { width } = useWindowDimensions();
   const wide = width >= 900;
   const board = useQuery(BOARD);
+  const alerts = useQuery(ALERTS);
   const [feed, setFeed] = useState([]);
+
+  // Prometheus -> Alertmanager -> BFF -> here. Firing alerts show as red banners until resolved.
+  useLiveEvent('ops.alert', (a) => {
+    alerts.setData((d) => {
+      const rest = (d?.opsAlerts ?? []).filter((x) => x.key !== a.key);
+      return { opsAlerts: a.status === 'firing' ? [a, ...rest] : rest };
+    });
+    if (a.status === 'resolved') toast({ title: `Resolved: ${a.summary}`, tone: 'success', icon: 'checkmark-circle-outline' });
+  });
 
   // Every message this staff socket receives goes into the feed: proof the CDC pipeline is flowing.
   const refreshBoard = useDebounced(() => board.refetch({ silent: true }), 700);
@@ -39,7 +60,7 @@ export default function OpsConsole() {
     if (msg.type === 'flight.updated' || msg.type === 'seats.changed') refreshBoard();
   });
 
-  useLiveEvent('resync', () => board.refetch({ silent: true }));
+  useLiveEvent('resync', () => { board.refetch({ silent: true }); alerts.refetch({ silent: true }); });
 
   if (board.loading && !board.data) return <Loading label="Loading departures" />;
   if (board.error && !board.data) return <Screen><ErrorNote message={board.error.message} onRetry={board.refetch} /></Screen>;
@@ -55,11 +76,24 @@ export default function OpsConsole() {
         </View>
       </View>
 
+      {(alerts.data?.opsAlerts ?? []).map((a) => (
+        <Card key={a.key} style={styles.alert}>
+          <View style={styles.alertIcon}><Ionicons name="warning-outline" size={18} color={colors.onInk} /></View>
+          <View style={{ flex: 1 }}>
+            <Txt variant="heading" color={colors.dangerInk}>{a.summary}</Txt>
+            <Txt variant="caption" color={colors.dangerInk}>{a.description}{a.startsAt ? ` · since ${formatTime(a.startsAt)}` : ''}</Txt>
+          </View>
+          <Chip tone="ink" label={a.severity} />
+          {grafanaUrl() ? <Button small variant="secondary" icon="analytics-outline" label="Grafana" onPress={() => Linking.openURL(grafanaUrl())} /> : null}
+        </Card>
+      ))}
+
       <View style={styles.metrics}>
         <Metric label="Flights today" value={flights.length} />
         <Metric label="Delayed" value={count((f) => f.status === 'DELAYED')} tone={colors.accentInk} />
         <Metric label="Cancelled" value={count((f) => f.status === 'CANCELLED')} tone={colors.dangerInk} />
         <Metric label="Seats open" value={flights.reduce((s, f) => s + f.seatsOpen, 0)} />
+        <Metric label="Alerts firing" value={alerts.data?.opsAlerts.length ?? 0} tone={alerts.data?.opsAlerts.length ? colors.dangerInk : colors.ink} />
       </View>
 
       <View style={[styles.columns, wide && { flexDirection: 'row', alignItems: 'flex-start' }]}>
@@ -74,7 +108,7 @@ export default function OpsConsole() {
             {feed.length === 0 ? <Txt variant="caption" color={colors.inkSoft} style={{ marginTop: space(2) }}>Make a change and watch it arrive here through Debezium and Kafka.</Txt> : feed.map((e) => (
               <View key={e.id} style={styles.feedRow}>
                 <Txt variant="micro" color={colors.inkFaint} tabular style={{ width: 58 }}>{new Date(e.at).toLocaleTimeString('en-GB')}</Txt>
-                <Chip tone={e.type === 'flight.updated' ? 'accent' : 'sky'} label={e.type} />
+                <Chip tone={e.type === 'ops.alert' ? 'danger' : e.type === 'flight.updated' ? 'accent' : 'sky'} label={e.type} />
                 <Txt variant="caption" style={{ flex: 1 }} numberOfLines={1}>{e.text}</Txt>
               </View>
             ))}
@@ -87,6 +121,7 @@ export default function OpsConsole() {
 
 function describe(type, d) {
   if (type === 'flight.updated') return `${d.flightNo}: ${d.changed.join(', ')} → ${d.status}, gate ${d.gate ?? '–'}`;
+  if (type === 'ops.alert') return `${d.status}: ${d.summary}`;
   if (type === 'seats.changed') return `flight ${d.flightId}: ${d.seats.map((s) => `${s.seatNo} ${s.status.toLowerCase()}`).slice(0, 3).join(', ')}${d.seats.length > 3 ? '…' : ''}`;
   return JSON.stringify(d).slice(0, 80);
 }
@@ -203,5 +238,7 @@ const styles = StyleSheet.create({
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: space(2), marginTop: space(3) },
   gateRow: { flexDirection: 'row', alignItems: 'flex-end', gap: space(2), marginTop: space(3) },
   gateInline: { flexDirection: 'row', alignItems: 'center', gap: space(1.5) },
+  alert: { flexDirection: 'row', alignItems: 'center', gap: space(3), backgroundColor: colors.dangerSoft, borderColor: '#F6C9CB' },
+  alertIcon: { width: 34, height: 34, borderRadius: 17, backgroundColor: colors.danger, alignItems: 'center', justifyContent: 'center' },
   feedRow: { flexDirection: 'row', alignItems: 'center', gap: space(2), marginTop: space(2.5) },
 });

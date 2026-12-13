@@ -16,6 +16,7 @@ import { typeDefs } from './schema/typeDefs.js';
 import { buildResolvers } from './schema/resolvers.js';
 import { createLiveHub } from './live/hub.js';
 import { startCdcConsumer } from './live/cdc.js';
+import { createAlertsRouter, readActiveAlerts } from './alerts.js';
 
 // ---- dependencies
 const redis = new Redis(config.redisUrl, { maxRetriesPerRequest: 1, enableOfflineQueue: false });
@@ -40,7 +41,7 @@ const metricsPlugin = {
 };
 
 const yoga = createYoga({
-  schema: createSchema({ typeDefs, resolvers: buildResolvers({ booking, baggage, cache, redis, logger }) }),
+  schema: createSchema({ typeDefs, resolvers: buildResolvers({ booking, baggage, cache, redis, logger, activeAlerts: () => readActiveAlerts(redis) }) }),
   graphqlEndpoint: '/graphql',
   graphiql: !config.production,          // the in-browser explorer only outside production
   landingPage: false,
@@ -103,6 +104,11 @@ const hub = createLiveHub({
   },
 });
 
+// ---- Alerts (step 7): Alertmanager -> /internal/alerts -> Redis pub/sub -> every BFF copy -> staff consoles
+const subscriber = new Redis(config.redisUrl, { maxRetriesPerRequest: null });
+subscriber.on('error', (err) => logger.debug({ err: err.message }, 'redis subscriber error'));
+app.use(createAlertsRouter({ redis, subscriber, hub, token: config.alertWebhookToken, logger }));
+
 const cdc = config.liveEnabled
   ? startCdcConsumer({
     brokers: config.kafkaBrokers,
@@ -122,6 +128,7 @@ const shutdown = async (signal) => {
   hub.close();
   await cdc?.stop();
   server.close();
+  subscriber.quit().catch(() => {});
   redis.quit().finally(() => process.exit(0));
 };
 process.on('SIGTERM', shutdown);

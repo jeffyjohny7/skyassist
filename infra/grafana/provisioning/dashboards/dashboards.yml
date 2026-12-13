@@ -1,0 +1,7 @@
+apiVersion: 1
+providers:
+  - name: skyassist
+    folder: SkyAssist
+    type: file
+    options:
+      path: /var/lib/grafana/dashboards
