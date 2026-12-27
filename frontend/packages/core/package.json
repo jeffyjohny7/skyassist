@@ -1,3 +1,12 @@
-{ "name": "@skyassist/core", "version": "1.0.0", "private": true, "main": "src/index.js",
+{
+  "name": "@skyassist/core",
+  "version": "1.0.0",
+  "private": true,
+  "main": "src/index.js",
   "description": "Talks to the BFF: GraphQL client, session (token), live WebSocket, navigation bus",
-  "peerDependencies": { "react": "*", "react-native": "*", "expo-constants": "*" } }
+  "peerDependencies": {
+    "expo-constants": "*",
+    "react": "^19.3.1",
+    "react-native": "^0.89.1"
+  }
+}
